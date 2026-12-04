@@ -161,13 +161,11 @@
 
                     for (const sheetName of workbook.SheetNames) {
                         const sheet = workbook.Sheets[sheetName];
-                        // 2D Array గా మార్చడం (పైన టైటిల్ రోస్ ఉన్నా గుర్తించడానికి)
                         const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
                         
                         let headerRowIndex = -1;
                         let colMap = { pono: -1, date: -1, item: -1, indent: -1, pending: -1, vendor: -1 };
 
-                        // హెడర్ రో ఎక్కడ ఉందో వెతకడం
                         for (let i = 0; i < Math.min(rawRows.length, 15); i++) {
                             const row = rawRows[i];
                             if (!row) continue;
@@ -186,7 +184,10 @@
                             }
                         }
 
-                        if (headerRowIndex === -1) continue; // ఖాళీ షీట్ అయితే స్కిప్
+                        if (headerRowIndex === -1) continue;
 
-                        // హెడర్ కింద ఉన్న డేటా రోస్ సేవ్ చేయడం
                         for (let r = headerRowIndex + 1; r < rawRows.length; r++) {
+                            const row = rawRows[r];
+                            if (!row || row.length === 0) continue;
+
+                            const pono = colMap.pono !== -1 ? String(row[colMap.pono] || "").trim() : "";
