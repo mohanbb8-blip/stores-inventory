@@ -4,27 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stores Inventory - Mohan Babu</title>
-    <!-- Primary & Backup SheetJS Libraries -->
-    <script src="https://unpkg.com"></script>
-    <script>
-        if (typeof XLSX === 'undefined') {
-            document.write('<script src="https://jsdelivr.net"><\/script>');
-        }
-    </script>
     <style>
         body { font-family: Arial, sans-serif; margin: 15px; background-color: #f4f7f6; }
         h2 { color: #1b365d; margin-bottom: 12px; }
         .box { background: white; padding: 12px 15px; border-radius: 6px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         .box-title { font-weight: bold; color: #1b365d; margin-bottom: 8px; font-size: 14px; }
         .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-        input, select { padding: 7px; border: 1px solid #ccc; border-radius: 4px; flex: 1; min-width: 120px; font-size: 13px; }
+        input, select, textarea { padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+        input, select { flex: 1; min-width: 120px; }
+        textarea { width: 100%; height: 70px; font-family: monospace; margin-bottom: 8px; box-sizing: border-box; }
         button { padding: 8px 14px; background-color: #1b365d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; }
         button:hover { background-color: #2c5282; }
         .btn-green { background-color: #2f855a; }
-        .btn-green:hover { background-color: #276749; }
         .btn-red { background-color: #c53030; }
         .btn-edit { background-color: #d69e2e; padding: 4px 8px; margin-right: 3px; font-size: 12px; }
         .btn-del { background-color: #c53030; padding: 4px 8px; font-size: 12px; }
+        
+        /* Separate Store Tabs */
+        .tabs-container { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .tab-btn { padding: 12px 20px; border: 2px solid #1b365d; background: white; color: #1b365d; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
+        .tab-btn.active { background: #1b365d; color: white; }
+        .tab-btn.green-tab.active { background: #276749; border-color: #276749; }
+        .tab-btn.general-tab.active { background: #2b6cb0; border-color: #2b6cb0; }
+        .tab-btn.printing-tab.active { background: #744210; border-color: #744210; }
+
         .table-wrap { overflow-x: auto; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border-radius: 6px; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #cbd5e0; padding: 7px 8px; text-align: left; font-size: 12.5px; }
@@ -32,33 +35,45 @@
         tr:nth-child(even) { background-color: #ebf8ff; }
         .center { text-align: center; }
         .nowrap { white-space: nowrap; }
-        .badge { background: #e2e8f0; color: #1a202c; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 11.5px; }
     </style>
 </head>
 <body>
 
     <h2>Stores Inventory - Purchase Order & Indent Status</h2>
 
-    <!-- 1. Multi-Sheet Excel Upload -->
-    <div class="box">
-        <div class="box-title">📂 Excel డేటా అప్‌లోడ్ (GREEN ORIGINAL, GENERAL ORIGINAL, PRINTING ORIGINAL అన్నీ ఒకేసారి)</div>
-        <div class="row-flex">
-            <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="max-width: 300px;">
-            <button type="button" class="btn-green" onclick="handleExcelUpload()">Upload All Sheets</button>
-            <button type="button" class="btn-red" onclick="handleClearAll()" style="margin-left: auto;">Clear All Table Data</button>
-        </div>
-        <div id="uploadStatus" style="margin-top: 8px; font-size: 13px; font-weight: bold; color: #1b365d;">Ready to upload Excel...</div>
+    <!-- 1. Separate Store Tabs -->
+    <div class="tabs-container">
+        <button type="button" class="tab-btn green-tab active" id="tab-GREEN ORIGINAL" onclick="selectStoreTab('GREEN ORIGINAL')">
+            🟢 GREEN ORIGINAL (<span id="count-GREEN ORIGINAL">0</span>)
+        </button>
+        <button type="button" class="tab-btn general-tab" id="tab-GENERAL ORIGINAL" onclick="selectStoreTab('GENERAL ORIGINAL')">
+            🔵 GENERAL ORIGINAL (<span id="count-GENERAL ORIGINAL">0</span>)
+        </button>
+        <button type="button" class="tab-btn printing-tab" id="tab-PRINTING ORIGINAL" onclick="selectStoreTab('PRINTING ORIGINAL')">
+            🟤 PRINTING ORIGINAL (<span id="count-PRINTING ORIGINAL">0</span>)
+        </button>
     </div>
 
-    <!-- 2. కొత్త ఎంట్రీ ఫారమ్ -->
+    <!-- 2. Super Easy Copy-Paste & CSV Upload -->
     <div class="box">
-        <div class="box-title">➕ కొత్త PO ఎంట్రీ యాడ్ చేయండి</div>
+        <div class="box-title">📋 Excel నుండి నేరుగా Copy-Paste చేయండి లేదా CSV అప్‌లోడ్ చేయండి (స్టోర్: <span id="currentUploadStore" style="color:#2f855a;">GREEN ORIGINAL</span>)</div>
+        
+        <textarea id="pasteBox" placeholder="మీ Excel షీట్‌లో డేటా సెలెక్ట్ చేసి Copy (Ctrl+C) చేసి, ఇక్కడ Paste (Ctrl+V) చేయండి..."></textarea>
+        
         <div class="row-flex">
-            <select id="storeName">
-                <option value="GREEN ORIGINAL">GREEN ORIGINAL</option>
-                <option value="GENERAL ORIGINAL">GENERAL ORIGINAL</option>
-                <option value="PRINTING ORIGINAL">PRINTING ORIGINAL</option>
-            </select>
+            <button type="button" class="btn-green" onclick="handlePasteUpload()">Save Pasted Excel Data</button>
+            <span style="font-weight:bold; color:#666;">| లేదా CSV ఫైల్:</span>
+            <input type="file" id="csvFile" accept=".csv" style="max-width: 240px;">
+            <button type="button" onclick="handleCsvUpload()">Upload CSV</button>
+            <button type="button" class="btn-red" onclick="handleClearCurrentStore()" style="margin-left: auto;">Clear This Store Data</button>
+        </div>
+        <div id="uploadStatus" style="margin-top: 8px; font-size: 13px; font-weight: bold; color: #1b365d;">సిద్ధంగా ఉంది (Ready)...</div>
+    </div>
+
+    <!-- 3. కొత్త ఎంట్రీ ఫారమ్ -->
+    <div class="box">
+        <div class="box-title">➕ ఒక్కొక్క ఎంట్రీ యాడ్ చేయండి (<span id="formStoreLabel">GREEN ORIGINAL</span> లోకి)</div>
+        <div class="row-flex">
             <input type="text" id="pono" placeholder="PONO (ఉదా: 12241)">
             <input type="text" id="orderDate" placeholder="OrderDate (10-10-26)">
             <input type="text" id="itemName" placeholder="ItemName">
@@ -72,28 +87,21 @@
         </div>
     </div>
 
-    <!-- 3. సెర్చ్ & స్టోర్ ఫిల్టర్ -->
+    <!-- 4. సెర్చ్ బాక్స్‌లు -->
     <div class="box">
-        <div class="box-title">🔍 డేటా వెతకండి (Store, PO, Item & Vendor Search) — మొత్తం ఐటమ్స్: <span id="totalCount">0</span></div>
+        <div class="box-title">🔍 <span id="searchStoreLabel">GREEN ORIGINAL</span> లో వెతకండి — చూపిస్తున్న ఐటమ్స్: <span id="shownCount">0</span></div>
         <div class="row-flex">
-            <select id="filterStore" onchange="renderTable()">
-                <option value="">All Stores (అన్ని స్టోర్స్)</option>
-                <option value="GREEN ORIGINAL">GREEN ORIGINAL</option>
-                <option value="GENERAL ORIGINAL">GENERAL ORIGINAL</option>
-                <option value="PRINTING ORIGINAL">PRINTING ORIGINAL</option>
-            </select>
             <input type="text" id="searchItemPo" onkeyup="renderTable()" placeholder="PONO లేదా ItemName తో వెతకండి...">
             <input type="text" id="searchVendor" onkeyup="renderTable()" placeholder="VendorName / Status తో వెతకండి...">
         </div>
     </div>
 
-    <!-- 4. డేటా టేబుల్ -->
+    <!-- 5. డేటా టేబుల్ -->
     <div class="table-wrap">
         <table>
             <thead>
                 <tr>
                     <th>SlNo</th>
-                    <th>Store Name</th>
                     <th>PONO</th>
                     <th>OrderDate</th>
                     <th>ItemName</th>
@@ -129,63 +137,48 @@
         const db = getFirestore(app);
         const ordersRef = collection(db, "purchase_orders");
         let allOrders = [];
+        let activeStore = "GREEN ORIGINAL";
 
-        function formatExcelDate(val) {
-            if (val === undefined || val === null) return "";
-            if (typeof val === "number" && val > 20000) {
-                const date = new Date(Math.round((val - 25569) * 86400 * 1000));
-                const d = String(date.getUTCDate()).padStart(2, '0');
-                const m = String(date.getUTCMonth() + 1).padStart(2, '0');
-                const y = String(date.getUTCFullYear()).slice(-2);
-                return `${d}-${m}-${y}`;
-            }
-            return String(val).trim();
-        }
-
-        // 1. Add Entry
-        window.handleAddOrder = async function() {
-            try {
-                const storeName = document.getElementById('storeName').value;
-                const pono = document.getElementById('pono').value.trim();
-                const orderDate = document.getElementById('orderDate').value.trim();
-                const itemName = document.getElementById('itemName').value.trim();
-                const month1Qty = Number(document.getElementById('month1Qty').value || 0);
-                const months3Qty = Number(document.getElementById('months3Qty').value || 0);
-                const unit = document.getElementById('unit').value.trim();
-                const pendingQty = Number(document.getElementById('pendingQty').value || 0);
-                const warehouseQty = Number(document.getElementById('warehouseQty').value || 0);
-                const vendorName = document.getElementById('vendorName').value.trim();
-
-                if (!itemName) { alert("దయచేసి ItemName ఎంటర్ చేయండి!"); return; }
-
-                await addDoc(ordersRef, {
-                    storeName, pono, orderDate, itemName,
-                    month1Qty, months3Qty, unit,
-                    pendingQty, warehouseQty,
-                    totalQty: pendingQty + warehouseQty,
-                    vendorName,
-                    createdAt: Date.now()
-                });
-
-                ['pono', 'orderDate', 'itemName', 'month1Qty', 'months3Qty', 'unit', 'pendingQty', 'warehouseQty', 'vendorName'].forEach(id => {
-                    document.getElementById(id).value = '';
-                });
-                alert("✅ ఎంట్రీ సేవ్ అయింది!");
-            } catch (err) {
-                alert("❌ Save Error: " + err.message);
-            }
+        window.selectStoreTab = function(storeName) {
+            activeStore = storeName;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('tab-' + storeName).classList.add('active');
+            
+            document.getElementById('currentUploadStore').innerText = storeName;
+            document.getElementById('formStoreLabel').innerText = storeName;
+            document.getElementById('searchStoreLabel').innerText = storeName;
+            renderTable();
         };
 
-        // 2. Upload All Sheets
-        window.handleExcelUpload = function() {
-            const fileInput = document.getElementById('excelFile');
+        // Excel Copy-Paste లేదా CSV లైన్స్ ప్రాసెస్ చేసే ఫంక్షన్
+        async function processAndSaveLines(lines, delimiter) {
             const statusSpan = document.getElementById('uploadStatus');
-            const file = fileInput.files[0];
+            let itemsToUpload = [];
+            let baseTime = Date.now();
 
-            if (!file) { alert("దయచేసి ముందుగా DUMMY.xlsx ఫైల్ సెలెక్ట్ చేయండి!"); return; }
-            if (typeof XLSX === 'undefined') {
-                statusSpan.style.color = "#c53030";
-                statusSpan.innerText = "❌ Excel రీడర్ లోడ్ అవ్వలేదు. ఇంటర్నెట్ కనెక్షన్ చెక్ చేసి పేజీ రీఫ్రెష్ చేయండి.";
-                return;
-            }
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                const cols = line.split(delimiter);
+                if (cols.length < 4) continue;
 
+                const pono = (cols[1] || "").trim();
+                const orderDate = (cols[2] || "").trim();
+                const itemName = (cols[3] || "").trim();
+
+                if (!itemName || itemName.toLowerCase() === "itemname" || itemName.toLowerCase() === "total") continue;
+
+                const month1Qty = Number(cols[4]) || 0;
+                const months3Qty = Number(cols[5]) || 0;
+                const unit = (cols[6] || "").trim();
+                const pendingQty = Number(cols[7]) || 0;
+                const warehouseQty = Number(cols[8]) || 0;
+                const totalQty = (cols[9] && !isNaN(Number(cols[9]))) ? Number(cols[9]) : (pendingQty + warehouseQty);
+                const vendorName = (cols[10] || "").trim();
+
+                itemsToUpload.push({
+                    storeName: activeStore,
+                    pono, orderDate, itemName,
+                    month1Qty, months3Qty, unit,
+                    pendingQty, warehouseQty, totalQty,
+                    vendorName,
