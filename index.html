@@ -12,7 +12,7 @@
         .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         input, select, textarea { padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
         input, select { flex: 1; min-width: 120px; }
-        textarea { width: 100%; height: 75px; font-family: monospace; margin-bottom: 8px; box-sizing: border-box; }
+        textarea { width: 100%; height: 80px; font-family: monospace; margin-bottom: 8px; box-sizing: border-box; }
         button { padding: 8px 14px; background-color: #1b365d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; }
         button:hover { background-color: #2c5282; }
         .btn-green { background-color: #2f855a; }
@@ -119,74 +119,76 @@
     </div>
 
     <script>
-        // ముందుగా Local Storage లో ఉన్న డేటా లోడ్ చేయడం (తక్షణమే పనిచేయడానికి)
-        let allOrders = JSON.parse(localStorage.getItem('stores_inventory_data') || '[]');
-        let activeStore = "GREEN ORIGINAL";
+        var allOrders = [];
+        try {
+            allOrders = JSON.parse(localStorage.getItem('stores_inventory_v2') || '[]');
+        } catch(e) {
+            allOrders = [];
+        }
+        var activeStore = "GREEN ORIGINAL";
 
-        function saveToLocal() {
-            localStorage.setItem('stores_inventory_data', JSON.stringify(allOrders));
+        function saveData() {
+            try {
+                localStorage.setItem('stores_inventory_v2', JSON.stringify(allOrders));
+            } catch(e) {}
             renderTable();
         }
 
-        window.selectStoreTab = function(storeName) {
+        function selectStoreTab(storeName) {
             activeStore = storeName;
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            var btns = document.querySelectorAll('.tab-btn');
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].classList.remove('active');
+            }
             document.getElementById('tab-' + storeName).classList.add('active');
             
             document.getElementById('currentUploadStore').innerText = storeName;
             document.getElementById('formStoreLabel').innerText = storeName;
             document.getElementById('searchStoreLabel').innerText = storeName;
             renderTable();
-        };
+        }
 
-        async function processAndSaveLines(lines, delimiter) {
-            const statusSpan = document.getElementById('uploadStatus');
-            let newItems = [];
-            let baseTime = Date.now();
+        function processLines(text, delimiter) {
+            var statusSpan = document.getElementById('uploadStatus');
+            var lines = text.split(/\r?\n/);
+            var newItems = [];
+            var baseTime = new Date().getTime();
 
-            for (let i = 0; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (!line) continue;
-                const cols = line.split(delimiter);
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i];
+                if (!line || line.trim() === "") continue;
+                var cols = line.split(delimiter);
                 if (cols.length < 3) continue;
 
-                // ఒకవేళ SlNo లేకుండా నేరుగా PONO నుండి కాపీ చేసినా గుర్తించేలా
-                let offset = 0;
-                if (cols.length >= 11 || !isNaN(Number(cols[0]))) {
+                // మొదటి కాలమ్ SlNo (నంబర్) అయితే offset 1 తీసుకుంటుంది
+                var offset = 0;
+                var firstCol = (cols[0] || "").trim();
+                if (cols.length >= 11 || (firstCol !== "" && !isNaN(Number(firstCol)))) {
                     offset = 1;
                 }
 
-                const pono = (cols[offset] || "").trim();
-                const orderDate = (cols[offset + 1] || "").trim();
-                const itemName = (cols[offset + 2] || "").trim();
+                var pono = (cols[offset] || "").trim();
+                var orderDate = (cols[offset + 1] || "").trim();
+                var itemName = (cols[offset + 2] || "").trim();
 
                 if (!itemName || itemName.toLowerCase() === "itemname" || itemName.toLowerCase() === "total") continue;
 
-                const month1Qty = Number(cols[offset + 3]) || 0;
-                const months3Qty = Number(cols[offset + 4]) || 0;
-                const unit = (cols[offset + 5] || "").trim();
-                const pendingQty = Number(cols[offset + 6]) || 0;
-                const warehouseQty = Number(cols[offset + 7]) || 0;
-                const totalQty = (cols[offset + 8] && !isNaN(Number(cols[offset + 8]))) ? Number(cols[offset + 8]) : (pendingQty + warehouseQty);
-                const vendorName = (cols[offset + 9] || "").trim();
+                var month1Qty = parseFloat(cols[offset + 3]) || 0;
+                var months3Qty = parseFloat(cols[offset + 4]) || 0;
+                var unit = (cols[offset + 5] || "").trim();
+                var pendingQty = parseFloat(cols[offset + 6]) || 0;
+                var warehouseQty = parseFloat(cols[offset + 7]) || 0;
+                var rawTotal = (cols[offset + 8] || "").trim();
+                var totalQty = (rawTotal !== "" && !isNaN(Number(rawTotal))) ? Number(rawTotal) : (pendingQty + warehouseQty);
+                var vendorName = (cols[offset + 9] || "").trim();
 
                 newItems.push({
-                    id: 'id_' + baseTime + '_' + i,
+                    id: 'item_' + baseTime + '_' + i,
                     storeName: activeStore,
-                    pono, orderDate, itemName,
-                    month1Qty, months3Qty, unit,
-                    pendingQty, warehouseQty, totalQty,
-                    vendorName
-                });
-            }
-
-            if (newItems.length === 0) {
-                statusSpan.style.color = "#c53030";
-                statusSpan.innerText = "❌ డేటా గుర్తించలేకపోయాము. దయచేసి Excel లోని వరుసలను సెలెక్ట్ చేసి Copy -> Paste చేయండి.";
-                return;
-            }
-
-            allOrders = allOrders.concat(newItems);
-            saveToLocal();
-
-            // Cloud (Firebase) కి కూడా బ్యాకప్ పంపడానికి ప్రయత్నించడం
+                    pono: pono,
+                    orderDate: orderDate,
+                    itemName: itemName,
+                    month1Qty: month1Qty,
+                    months3Qty: months3Qty,
+                    unit: unit,
+                    pendingQty: pendingQty,
