@@ -4,8 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stores Inventory - Mohan Babu</title>
-    <!-- నమ్మకమైన SheetJS Excel లైబ్రరీ -->
-    <script src="https://sheetjs.com"></script>
+    <!-- Primary & Backup SheetJS Libraries -->
+    <script src="https://unpkg.com"></script>
+    <script>
+        if (typeof XLSX === 'undefined') {
+            document.write('<script src="https://jsdelivr.net"><\/script>');
+        }
+    </script>
     <style>
         body { font-family: Arial, sans-serif; margin: 15px; background-color: #f4f7f6; }
         h2 { color: #1b365d; margin-bottom: 12px; }
@@ -39,10 +44,10 @@
         <div class="box-title">📂 Excel డేటా అప్‌లోడ్ (GREEN ORIGINAL, GENERAL ORIGINAL, PRINTING ORIGINAL అన్నీ ఒకేసారి)</div>
         <div class="row-flex">
             <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="max-width: 300px;">
-            <button class="btn-green" id="uploadBtn">Upload All Sheets</button>
-            <button class="btn-red" id="clearBtn" style="margin-left: auto;">Clear All Table Data</button>
+            <button type="button" class="btn-green" onclick="handleExcelUpload()">Upload All Sheets</button>
+            <button type="button" class="btn-red" onclick="handleClearAll()" style="margin-left: auto;">Clear All Table Data</button>
         </div>
-        <div id="uploadStatus" style="margin-top: 8px; font-size: 13px; font-weight: bold; color: #2f855a;"></div>
+        <div id="uploadStatus" style="margin-top: 8px; font-size: 13px; font-weight: bold; color: #1b365d;">Ready to upload Excel...</div>
     </div>
 
     <!-- 2. కొత్త ఎంట్రీ ఫారమ్ -->
@@ -63,7 +68,7 @@
             <input type="number" id="pendingQty" placeholder="Pending Qty">
             <input type="number" id="warehouseQty" placeholder="Present Warehouse Qty">
             <input type="text" id="vendorName" placeholder="VendorName / Status">
-            <button id="addBtn">Add Entry</button>
+            <button type="button" onclick="handleAddOrder()">Add Entry</button>
         </div>
     </div>
 
@@ -71,14 +76,14 @@
     <div class="box">
         <div class="box-title">🔍 డేటా వెతకండి (Store, PO, Item & Vendor Search) — మొత్తం ఐటమ్స్: <span id="totalCount">0</span></div>
         <div class="row-flex">
-            <select id="filterStore">
+            <select id="filterStore" onchange="renderTable()">
                 <option value="">All Stores (అన్ని స్టోర్స్)</option>
                 <option value="GREEN ORIGINAL">GREEN ORIGINAL</option>
                 <option value="GENERAL ORIGINAL">GENERAL ORIGINAL</option>
                 <option value="PRINTING ORIGINAL">PRINTING ORIGINAL</option>
             </select>
-            <input type="text" id="searchItemPo" placeholder="PONO లేదా ItemName తో వెతకండి...">
-            <input type="text" id="searchVendor" placeholder="VendorName / Status తో వెతకండి...">
+            <input type="text" id="searchItemPo" onkeyup="renderTable()" placeholder="PONO లేదా ItemName తో వెతకండి...">
+            <input type="text" id="searchVendor" onkeyup="renderTable()" placeholder="VendorName / Status తో వెతకండి...">
         </div>
     </div>
 
@@ -137,8 +142,8 @@
             return String(val).trim();
         }
 
-        // 1. కొత్త ఎంట్రీ యాడ్ చేయడం
-        document.getElementById('addBtn').addEventListener('click', async () => {
+        // 1. Add Entry
+        window.handleAddOrder = async function() {
             try {
                 const storeName = document.getElementById('storeName').value;
                 const pono = document.getElementById('pono').value.trim();
@@ -165,28 +170,22 @@
                 ['pono', 'orderDate', 'itemName', 'month1Qty', 'months3Qty', 'unit', 'pendingQty', 'warehouseQty', 'vendorName'].forEach(id => {
                     document.getElementById(id).value = '';
                 });
-                alert("ఎంట్రీ సేవ్ అయింది!");
+                alert("✅ ఎంట్రీ సేవ్ అయింది!");
             } catch (err) {
-                alert("Save Error: " + err.message);
+                alert("❌ Save Error: " + err.message);
             }
-        });
+        };
 
-        // 2. Excel అప్‌లోడ్
-        document.getElementById('uploadBtn').addEventListener('click', () => {
+        // 2. Upload All Sheets
+        window.handleExcelUpload = function() {
             const fileInput = document.getElementById('excelFile');
             const statusSpan = document.getElementById('uploadStatus');
             const file = fileInput.files[0];
 
             if (!file) { alert("దయచేసి ముందుగా DUMMY.xlsx ఫైల్ సెలెక్ట్ చేయండి!"); return; }
             if (typeof XLSX === 'undefined') {
-                alert("Excel లైబ్రరీ ఇంకా లోడ్ అవ్వలేదు! దయచేసి ఇంటర్నెట్ చెక్ చేసి పేజీ రీఫ్రెష్ చేయండి.");
+                statusSpan.style.color = "#c53030";
+                statusSpan.innerText = "❌ Excel రీడర్ లోడ్ అవ్వలేదు. ఇంటర్నెట్ కనెక్షన్ చెక్ చేసి పేజీ రీఫ్రెష్ చేయండి.";
                 return;
             }
 
-            statusSpan.style.color = "#d69e2e";
-            statusSpan.innerText = "⏳ మీ Excel లోని 3 షీట్లు అప్‌లోడ్ అవుతున్నాయి... దయచేసి వేచి ఉండండి...";
-
-            const reader = new FileReader();
-            reader.onload = async function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
