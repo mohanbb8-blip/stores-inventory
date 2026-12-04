@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stores Inventory - Mohan Babu</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f7f6; }
+        h2 { color: #1b365d; }
+        .form-container { background: white; padding: 15px; border-radius: 5px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; flex-wrap: wrap; gap: 10px; }
+        input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; flex: 1; min-width: 140px; }
+        button { padding: 10px 20px; background-color: #1b365d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #2c5282; }
+        table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #cbd5e0; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #1b365d; color: white; text-align: center; }
+        tr:nth-child(even) { background-color: #ebf8ff; }
+        .center { text-align: center; }
+    </style>
+</head>
+<body>
+
+    <h2>Stores Inventory - Purchase Order & Indent Status</h2>
+
+    <!-- కొత్త డేటా యాడ్ చేసే ఫారమ్ -->
+    <div class="form-container">
+        <input type="text" id="pono" placeholder="PONO (ఉదా: 12160)" required>
+        <input type="text" id="orderDate" placeholder="Order Date (DD-MM-YYYY)" required>
+        <input type="text" id="itemName" placeholder="Item Name" required>
+        <input type="number" id="indentQty" placeholder="3 Months Indent Qty" required>
+        <input type="number" id="pendingQty" placeholder="Pending Qty" required>
+        <input type="text" id="vendorName" placeholder="Vendor Name / Status" required>
+        <button onclick="addOrder()">Add Entry</button>
+    </div>
+
+    <!-- డేటా కనిపించే టేబుల్ -->
+    <table>
+        <thead>
+            <tr>
+                <th>SlNo</th>
+                <th>PONO</th>
+                <th>Order Date</th>
+                <th>Item Name</th>
+                <th>3 Months Indent Qty</th>
+                <th>Pending Qty</th>
+                <th>VendorName / Status</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <!-- Firebase డేటా ఇక్కడ లోడ్ అవుతుంది -->
+        </tbody>
+    </table>
+
+    <!-- Firebase SDK మరియు JavaScript -->
+    <script type="module">
+        import { initializeApp } from "https://gstatic.com";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://gstatic.com";
+
+        // మీ Firebase Config వివరాలు
+        const firebaseConfig = {
+            apiKey: "AIzaSyCvPsS-_Dh7_wq1USENQEDovFdGxWbchkE",
+            authDomain: "://firebaseapp.com",
+            projectId: "stores-inventory-mohan-babu",
+            storageBucket: "stores-inventory-mohan-babu.firebasestorage.app",
+            messagingSenderId: "840500152151",
+            appId: "1:840500152151:web:24f18142249e4d70f16012",
+            measurementId: "G-W4ELK5DMP6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const ordersRef = collection(db, "purchase_orders");
+
+        // ఫారమ్ నుండి డేటా సేవ్ చేసే ఫంక్షన్
+        window.addOrder = async function() {
+            const pono = document.getElementById('pono').value;
+            const orderDate = document.getElementById('orderDate').value;
+            const itemName = document.getElementById('itemName').value;
+            const indentQty = document.getElementById('indentQty').value;
+            const pendingQty = document.getElementById('pendingQty').value;
+            const vendorName = document.getElementById('vendorName').value;
+
+            if(!pono || !itemName) { alert("దయచేసి PONO మరియు Item Name ఎంటర్ చేయండి!"); return; }
+
+            try {
+                await addDoc(ordersRef, {
+                    pono, orderDate, itemName,
+                    indentQty: Number(indentQty),
+                    pendingQty: Number(pendingQty),
+                    vendorName,
+                    createdAt: new Date()
+                });
+                document.querySelectorAll('input').forEach(input => input.value = '');
+            } catch (e) {
+                alert("Error saving data: " + e.message);
+            }
+        };
+
+        // Firebase నుండి లైవ్ డేటా తెచ్చి టేబుల్‌లో చూపించే ఫంక్షన్
+        const q = query(ordersRef, orderBy("createdAt", "asc"));
+        onSnapshot(q, (snapshot) => {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = "";
+            let slNo = 1;
+
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                const row = `<tr>
+                    <td class="center">${slNo++}</td>
+                    <td class="center">${data.pono}</td>
+                    <td class="center">${data.orderDate}</td>
+                    <td>${data.itemName}</td>
+                    <td class="center">${data.indentQty}</td>
+                    <td class="center">${data.pendingQty}</td>
+                    <td>${data.vendorName}</td>
+                </tr>`;
+                tableBody.innerHTML += row;
+            });
+        });
+    </script>
+</body>
+</html>
