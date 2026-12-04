@@ -6,25 +6,27 @@
     <title>Stores Inventory - Mohan Babu</title>
     <script src="https://cloudflare.com"></script>
     <style>
-        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f7f6; }
-        h2 { color: #1b365d; margin-bottom: 15px; }
-        .box { background: white; padding: 15px; border-radius: 6px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .box-title { font-weight: bold; color: #1b365d; margin-bottom: 10px; font-size: 14px; }
-        .row-flex { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-        input, select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; flex: 1; min-width: 140px; font-size: 14px; }
-        button { padding: 9px 16px; background-color: #1b365d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; }
+        body { font-family: Arial, sans-serif; margin: 15px; background-color: #f4f7f6; }
+        h2 { color: #1b365d; margin-bottom: 12px; }
+        .box { background: white; padding: 12px 15px; border-radius: 6px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .box-title { font-weight: bold; color: #1b365d; margin-bottom: 8px; font-size: 14px; }
+        .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        input, select { padding: 7px; border: 1px solid #ccc; border-radius: 4px; flex: 1; min-width: 120px; font-size: 13px; }
+        button { padding: 8px 14px; background-color: #1b365d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; }
         button:hover { background-color: #2c5282; }
         .btn-green { background-color: #2f855a; }
         .btn-green:hover { background-color: #276749; }
-        .btn-edit { background-color: #d69e2e; padding: 5px 10px; margin-right: 4px; }
-        .btn-del { background-color: #c53030; padding: 5px 10px; }
-        table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        th, td { border: 1px solid #cbd5e0; padding: 9px; text-align: left; font-size: 13px; }
-        th { background-color: #1b365d; color: white; text-align: center; }
+        .btn-red { background-color: #c53030; }
+        .btn-edit { background-color: #d69e2e; padding: 4px 8px; margin-right: 3px; font-size: 12px; }
+        .btn-del { background-color: #c53030; padding: 4px 8px; font-size: 12px; }
+        .table-wrap { overflow-x: auto; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border-radius: 6px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #cbd5e0; padding: 7px 8px; text-align: left; font-size: 12.5px; }
+        th { background-color: #1b365d; color: white; text-align: center; white-space: nowrap; }
         tr:nth-child(even) { background-color: #ebf8ff; }
         .center { text-align: center; }
         .nowrap { white-space: nowrap; }
-        .badge { background: #e2e8f0; color: #1a202c; padding: 3px 7px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .badge { background: #e2e8f0; color: #1a202c; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 11.5px; }
     </style>
 </head>
 <body>
@@ -33,62 +35,79 @@
 
     <!-- 1. Multi-Sheet Excel Upload -->
     <div class="box">
-        <div class="box-title">📂 Excel డేటా అప్‌లోడ్ (అన్ని Sheets ఒకేసారి అప్‌లోడ్ అవుతాయి)</div>
+        <div class="box-title">📂 Excel డేటా అప్‌లోడ్ (GREEN ORIGINAL, GENERAL ORIGINAL, PRINTING ORIGINAL అన్నీ ఒకేసారి)</div>
         <div class="row-flex">
-            <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="max-width: 320px;">
+            <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="max-width: 300px;">
             <button class="btn-green" onclick="uploadExcel()">Upload All Sheets</button>
-            <span id="uploadStatus" style="font-size: 13px; color: #2f855a; font-weight: bold;"></span>
+            <button class="btn-red" onclick="clearAllData()" style="margin-left: auto;">Clear All Table Data</button>
         </div>
+        <div id="uploadStatus" style="margin-top: 8px; font-size: 13px; font-weight: bold; color: #2f855a;"></div>
     </div>
 
     <!-- 2. కొత్త ఎంట్రీ ఫారమ్ -->
     <div class="box">
         <div class="box-title">➕ కొత్త PO ఎంట్రీ యాడ్ చేయండి</div>
         <div class="row-flex">
-            <input type="text" id="storeName" placeholder="Store Name (Sheet పేరు)">
-            <input type="text" id="pono" placeholder="PONO (ఉదా: 12160)">
-            <input type="text" id="orderDate" placeholder="Order Date (DD-MM-YYYY)">
-            <input type="text" id="itemName" placeholder="Item Name">
-            <input type="number" id="indentQty" placeholder="3 Months Indent Qty">
+            <select id="storeName">
+                <option value="GREEN ORIGINAL">GREEN ORIGINAL</option>
+                <option value="GENERAL ORIGINAL">GENERAL ORIGINAL</option>
+                <option value="PRINTING ORIGINAL">PRINTING ORIGINAL</option>
+            </select>
+            <input type="text" id="pono" placeholder="PONO (ఉదా: 12241)">
+            <input type="text" id="orderDate" placeholder="OrderDate (10-10-26)">
+            <input type="text" id="itemName" placeholder="ItemName">
+            <input type="number" id="month1Qty" placeholder="1 MONTH QTY">
+            <input type="number" id="months3Qty" placeholder="3 MONTHS QTY">
+            <input type="text" id="unit" placeholder="Unit (NUMBERS/KG)">
             <input type="number" id="pendingQty" placeholder="Pending Qty">
-            <input type="text" id="vendorName" placeholder="Vendor Name / Status">
+            <input type="number" id="warehouseQty" placeholder="Present Warehouse Qty">
+            <input type="text" id="vendorName" placeholder="VendorName / Status">
             <button onclick="addOrder()">Add Entry</button>
         </div>
     </div>
 
     <!-- 3. సెర్చ్ & స్టోర్ ఫిల్టర్ -->
     <div class="box">
-        <div class="box-title">🔍 డేటా వెతకండి (Store, PO, Item & Vendor Search)</div>
+        <div class="box-title">🔍 డేటా వెతకండి (Store, PO, Item & Vendor Search) — మొత్తం ఐటమ్స్: <span id="totalCount">0</span></div>
         <div class="row-flex">
             <select id="filterStore" onchange="filterTable()">
                 <option value="">All Stores (అన్ని స్టోర్స్)</option>
+                <option value="GREEN ORIGINAL">GREEN ORIGINAL</option>
+                <option value="GENERAL ORIGINAL">GENERAL ORIGINAL</option>
+                <option value="PRINTING ORIGINAL">PRINTING ORIGINAL</option>
             </select>
-            <input type="text" id="searchItemPo" onkeyup="filterTable()" placeholder="PO Number లేదా Item Name తో వెతకండి...">
-            <input type="text" id="searchVendor" onkeyup="filterTable()" placeholder="Vendor Name / Status తో వెతకండి...">
+            <input type="text" id="searchItemPo" onkeyup="filterTable()" placeholder="PONO లేదా ItemName తో వెతకండి...">
+            <input type="text" id="searchVendor" onkeyup="filterTable()" placeholder="VendorName / Status తో వెతకండి...">
         </div>
     </div>
 
     <!-- 4. డేటా టేబుల్ -->
-    <table>
-        <thead>
-            <tr>
-                <th>SlNo</th>
-                <th>Store Name</th>
-                <th>PONO</th>
-                <th>Order Date</th>
-                <th>Item Name</th>
-                <th>3 Months Indent Qty</th>
-                <th>Pending Qty</th>
-                <th>VendorName / Status</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody id="tableBody"></tbody>
-    </table>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>SlNo</th>
+                    <th>Store Name</th>
+                    <th>PONO</th>
+                    <th>OrderDate</th>
+                    <th>ItemName</th>
+                    <th>1 MONTH QTY</th>
+                    <th>3 MONTHS QTY</th>
+                    <th>Unit</th>
+                    <th>Pending Qty</th>
+                    <th>Present Warehouse Qty</th>
+                    <th>Pending Qty + Warehouse Qty</th>
+                    <th>VendorName</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
 
     <script type="module">
         import { initializeApp } from "https://gstatic.com";
-        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc, deleteDoc } from "https://gstatic.com";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc, deleteDoc, writeBatch } from "https://gstatic.com";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCvPsS-_Dh7_wq1USENQEDovFdGxWbchkE",
@@ -106,12 +125,12 @@
         let allOrders = [];
 
         function formatExcelDate(val) {
-            if (!val) return "";
+            if (val === undefined || val === null) return "";
             if (typeof val === "number" && val > 20000) {
                 const date = new Date(Math.round((val - 25569) * 86400 * 1000));
                 const d = String(date.getUTCDate()).padStart(2, '0');
                 const m = String(date.getUTCMonth() + 1).padStart(2, '0');
-                const y = date.getUTCFullYear();
+                const y = String(date.getUTCFullYear()).slice(-2);
                 return `${d}-${m}-${y}`;
             }
             return String(val).trim();
@@ -119,75 +138,52 @@
 
         // 1. కొత్త ఎంట్రీ యాడ్ చేయడం
         window.addOrder = async function() {
-            const storeName = document.getElementById('storeName').value.trim() || "Main Store";
+            const storeName = document.getElementById('storeName').value;
             const pono = document.getElementById('pono').value.trim();
             const orderDate = document.getElementById('orderDate').value.trim();
             const itemName = document.getElementById('itemName').value.trim();
-            const indentQty = document.getElementById('indentQty').value;
-            const pendingQty = document.getElementById('pendingQty').value;
+            const month1Qty = Number(document.getElementById('month1Qty').value || 0);
+            const months3Qty = Number(document.getElementById('months3Qty').value || 0);
+            const unit = document.getElementById('unit').value.trim();
+            const pendingQty = Number(document.getElementById('pendingQty').value || 0);
+            const warehouseQty = Number(document.getElementById('warehouseQty').value || 0);
             const vendorName = document.getElementById('vendorName').value.trim();
 
-            if (!pono && !itemName) { alert("దయచేసి PONO లేదా Item Name ఎంటర్ చేయండి!"); return; }
+            if (!itemName) { alert("దయచేసి ItemName ఎంటర్ చేయండి!"); return; }
 
             await addDoc(ordersRef, {
                 storeName, pono, orderDate, itemName,
-                indentQty: Number(indentQty || 0),
-                pendingQty: Number(pendingQty || 0),
+                month1Qty, months3Qty, unit,
+                pendingQty, warehouseQty,
+                totalQty: pendingQty + warehouseQty,
                 vendorName,
-                createdAt: new Date()
+                createdAt: Date.now()
             });
 
-            ['storeName', 'pono', 'orderDate', 'itemName', 'indentQty', 'pendingQty', 'vendorName'].forEach(id => {
+            ['pono', 'orderDate', 'itemName', 'month1Qty', 'months3Qty', 'unit', 'pendingQty', 'warehouseQty', 'vendorName'].forEach(id => {
                 document.getElementById(id).value = '';
             });
         };
 
-        // 2. అన్ని Excel Sheets అప్‌లోడ్ చేసే స్మార్ట్ ఫంక్షన్
+        // 2. మీ 3 షీట్ల Excel అప్‌లోడ్ (Fast Batch Upload)
         window.uploadExcel = function() {
             const fileInput = document.getElementById('excelFile');
             const statusSpan = document.getElementById('uploadStatus');
             const file = fileInput.files[0];
 
-            if (!file) { alert("దయచేసి ముందుగా Excel ఫైల్ సెలెక్ట్ చేయండి!"); return; }
+            if (!file) { alert("దయచేసి ముందుగా DUMMY.xlsx ఫైల్ సెలెక్ట్ చేయండి!"); return; }
             statusSpan.style.color = "#d69e2e";
-            statusSpan.innerText = "⏳ అన్ని షీట్లు చదువుతోంది... దయచేసి వేచి ఉండండి...";
+            statusSpan.innerText = "⏳ మీ Excel లోని 3 షీట్లు ప్రాసెస్ అవుతున్నాయి... దయచేసి వేచి ఉండండి...";
 
             const reader = new FileReader();
             reader.onload = async function(e) {
                 try {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: 'array' });
-                    let totalCount = 0;
+                    let itemsToUpload = [];
+                    let baseTime = Date.now();
 
                     for (const sheetName of workbook.SheetNames) {
                         const sheet = workbook.Sheets[sheetName];
                         const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-                        
-                        let headerRowIndex = -1;
-                        let colMap = { pono: -1, date: -1, item: -1, indent: -1, pending: -1, vendor: -1 };
 
-                        for (let i = 0; i < Math.min(rawRows.length, 15); i++) {
-                            const row = rawRows[i];
-                            if (!row) continue;
-                            row.forEach((cell, idx) => {
-                                const txt = String(cell || "").toLowerCase().replace(/\s+/g, '');
-                                if (txt.includes('pono') || txt === 'po') colMap.pono = idx;
-                                if (txt.includes('date')) colMap.date = idx;
-                                if (txt.includes('item') || txt.includes('description') || txt.includes('material')) colMap.item = idx;
-                                if (txt.includes('indent')) colMap.indent = idx;
-                                if (txt.includes('pending')) colMap.pending = idx;
-                                if (txt.includes('vendor') || txt.includes('supplier') || txt.includes('status')) colMap.vendor = idx;
-                            });
-                            if (colMap.pono !== -1 || colMap.item !== -1) {
-                                headerRowIndex = i;
-                                break;
-                            }
-                        }
-
-                        if (headerRowIndex === -1) continue;
-
-                        for (let r = headerRowIndex + 1; r < rawRows.length; r++) {
-                            const row = rawRows[r];
-                            if (!row || row.length === 0) continue;
-
-                            const pono = colMap.pono !== -1 ? String(row[colMap.pono] || "").trim() : "";
